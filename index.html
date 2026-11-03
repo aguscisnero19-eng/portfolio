@@ -60,6 +60,7 @@ nav .links{display:flex;gap:22px;flex-wrap:wrap}nav .links a{color:var(--dim);te
 .marco.inclina{transition:transform .08s linear,box-shadow .5s,border-color .5s}
 .brillo{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.2),transparent 45%);opacity:0;transition:opacity .35s;mix-blend-mode:screen}
 .marco.inclina .brillo{opacity:1}
+.marco.scroll .brillo{background:radial-gradient(70% 55% at var(--mx,50%) var(--my,50%),rgba(255,255,255,.24),transparent 60%)}
 .obra:hover .marco,.marco:focus-visible{--ty:-6px;box-shadow:0 30px 80px rgba(80,90,200,.28);border-color:rgba(169,184,255,.45)}
 .abrir{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(4,5,11,.55);border:1px solid var(--line);font-size:17px;transition:background .3s,transform .3s}
 .obra:hover .abrir{background:var(--ink);color:var(--space);transform:rotate(45deg)}
@@ -285,8 +286,26 @@ footer{color:var(--faint);font-size:13px}
     document.querySelectorAll('.obra').forEach(o => o.hidden = b.dataset.f !== 'todos' && o.dataset.g !== b.dataset.f)
   }))
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
-  // B: tarjetas que se inclinan con luz (solo con mouse)
-  if (!quieto && matchMedia('(hover: hover) and (pointer: fine)').matches) document.querySelectorAll('.marco').forEach(m => {
+  const tactil = !matchMedia('(hover: hover) and (pointer: fine)').matches
+  // B en el celular: al bajar, cada tarjeta se inclina un poco y el reflejo de luz la recorre de arriba a abajo
+  if (!quieto && tactil) {
+    const marcos = [...document.querySelectorAll('.marco')]
+    let pend = false
+    const luz = () => {
+      pend = false
+      for (const m of marcos) {
+        const b = m.getBoundingClientRect()
+        if (b.bottom < 0 || b.top > innerHeight || !b.height) continue
+        const c = Math.max(0, Math.min(1, (b.top + b.height / 2) / innerHeight))
+        m.classList.add('inclina', 'scroll')
+        m.style.setProperty('--rx', ((c - .5) * 14).toFixed(2) + 'deg'); m.style.setProperty('--ry', ((.5 - c) * 6).toFixed(2) + 'deg')
+        m.style.setProperty('--mx', (85 - c * 70).toFixed(1) + '%'); m.style.setProperty('--my', (c * 120 - 10).toFixed(1) + '%')
+      }
+    }
+    addEventListener('scroll', () => { if (!pend) { pend = true; requestAnimationFrame(luz) } }, { passive: true }); luz()
+  }
+  // B con mouse: la tarjeta sigue al puntero
+  if (!quieto && !tactil) document.querySelectorAll('.marco').forEach(m => {
     m.addEventListener('pointermove', e => {
       const b = m.getBoundingClientRect(), px = (e.clientX - b.left) / b.width, py = (e.clientY - b.top) / b.height
       m.classList.add('inclina')
@@ -327,6 +346,8 @@ footer{color:var(--faint);font-size:13px}
   let ptr = null, ultimo = -1e9
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { ptr = { x: e.clientX, y: e.clientY }; ultimo = performance.now() } }, { passive: true })
   document.addEventListener('pointerleave', () => { ultimo = -1e9 })
+  // En el celular: tres constelaciones que se mueven despacio por arriba, al medio y abajo
+  const VIAJERAS = [{ cx: .3, cy: .2, ax: .2, ay: .08, sx: .13, sy: .17, f: 0 }, { cx: .7, cy: .5, ax: .18, ay: .1, sx: .11, sy: .15, f: 2.1 }, { cx: .35, cy: .82, ax: .2, ay: .07, sx: .15, sy: .12, f: 4.2 }]
   let W, H, dpr, stars = [], metes = [], next = 0
   function armar() {
     dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight
@@ -358,17 +379,19 @@ footer{color:var(--faint);font-size:13px}
     }
     x.globalAlpha = 1; x.shadowBlur = 0
     if (!quieto) {
-      // A: constelación. Con mouse la sigue; si no hay mouse, recorre sola la portada.
-      let p = null
-      if (t - ultimo < 2500) p = ptr
-      else if (s < H * .7 && gal.hidden) { const k = t / 1000; p = { x: W * (.66 + .22 * Math.sin(k * .4)), y: H * (.4 + .25 * Math.sin(k * .63 + 1)) - s } }
-      if (p) {
-        const R = 150, cerca = []
+      // A: constelación. Con mouse la sigue; en el celular hay varias que viajan solas por toda la pantalla.
+      const k = t / 1000, pts = []
+      if (!gal.hidden) {}
+      else if (tactil) VIAJERAS.forEach(v => pts.push({ x: W * (v.cx + v.ax * Math.sin(k * v.sx + v.f)), y: H * (v.cy + v.ay * Math.sin(k * v.sy + v.f * 1.7)) }))
+      else if (t - ultimo < 2500) pts.push(ptr)
+      else if (s < H * .7) pts.push({ x: W * (.66 + .22 * Math.sin(k * .4)), y: H * (.4 + .25 * Math.sin(k * .63 + 1)) - s })
+      for (const p of pts) {
+        const R = tactil ? 125 : 150, cerca = []
         for (const e of stars) { const d = Math.hypot(e.x - p.x, e.sy - p.y); if (d < R) { cerca.push(e); x.globalAlpha = (1 - d / R) * .7; x.fillStyle = '#fff'; x.beginPath(); x.arc(e.x, e.sy, e.r + (1 - d / R) * 1.1, 0, 6.283); x.fill() } }
         x.lineWidth = .8; x.strokeStyle = '#A9B8FF'
         for (let i = 0; i < cerca.length; i++) for (let j = i + 1; j < cerca.length; j++) {
           const a = cerca[i], b = cerca[j], d = Math.hypot(a.x - b.x, a.sy - b.sy)
-          if (d < 100) { const fa = 1 - Math.hypot((a.x + b.x) / 2 - p.x, (a.sy + b.sy) / 2 - p.y) / R; x.globalAlpha = Math.max(0, (1 - d / 100) * fa * .85); x.beginPath(); x.moveTo(a.x, a.sy); x.lineTo(b.x, b.sy); x.stroke() }
+          if (d < 100) { const fa = 1 - Math.hypot((a.x + b.x) / 2 - p.x, (a.sy + b.sy) / 2 - p.y) / R; x.globalAlpha = Math.max(0, (1 - d / 100) * fa * (tactil ? .6 : .85)); x.beginPath(); x.moveTo(a.x, a.sy); x.lineTo(b.x, b.sy); x.stroke() }
         }
         x.globalAlpha = 1
       }
