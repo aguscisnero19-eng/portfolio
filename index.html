@@ -168,11 +168,13 @@ footer{color:var(--faint);font-size:13px}
 .a1{inset:24cqw}.a2{inset:14cqw}
 .chip{position:absolute;left:50%;top:50%;width:0;height:0;transform:rotate(var(--a)) translateX(var(--r)) rotate(calc(-1 * var(--a)))}
 .a1 .chip{--r:26cqw}.a2 .chip{--r:36cqw}
-.chip span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:clamp(10px,3cqw,13px);font-weight:500;padding:5px 11px;border-radius:99px;background:rgba(14,17,34,.75);border:1px solid var(--line);color:var(--ink);backdrop-filter:blur(6px);animation:gira 70s linear infinite reverse}
+.chip span{position:absolute;translate:-50% -50%;white-space:nowrap;font-size:clamp(10px,3cqw,13px);font-weight:500;padding:5px 11px;border-radius:99px;background:rgba(14,17,34,.75);border:1px solid var(--line);color:var(--ink);backdrop-filter:blur(6px);animation:gira 70s linear infinite reverse}
 @keyframes gira{to{rotate:360deg}}
 .centro{position:absolute;z-index:1;inset:31cqw;border-radius:50%;overflow:hidden;background:radial-gradient(60% 60% at 50% 40%,rgba(110,100,255,.45),transparent 72%);box-shadow:0 0 60px rgba(120,130,255,.25)}
 .centro img{position:absolute;left:50%;bottom:-4%;transform:translateX(-50%);width:100%;max-width:none}
 @media (max-width:760px){
+ .orb{width:min(100%,400px)}.a1{inset:23cqw}.a2{inset:13cqw}.a1 .chip{--r:27cqw}.a2 .chip{--r:37cqw}.centro{inset:31cqw}
+ .chip span{font-size:10px;padding:4px 9px}
  .exps{padding-left:32px}.exps::before,.tl-fill{left:6px}.exp::before{left:-32px;top:31px}
 }
 @media (max-width:760px){
